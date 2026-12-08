@@ -27,7 +27,7 @@ flowchart TD
     Rules -->|"1. 个人直连 (aplong.space / ccwu.cc / Steam 下载 CDN)"| Direct["🇨🇳 APLIST国内 (DIRECT)"]
     Rules -->|"2. 个人代理 (docker.io / fosshub / nodeseek / DoH)"| ProxyCustom["✈️ APLIST国外 (🇺🇸 美国-自动)"]
     Rules -->|"3. 跨境金融 (PayPal / Giffgaff / Stripe)"| Pay["💳 PayPal&Giffgaff (DIRECT / 英美备选)"]
-    Rules -->|"4. AI服务 (ChatGPT / Claude / Gemini / Grok / Cursor)"| AI["🤖 AI服务 (🇺🇸 美国-自动)"]
+    Rules -->|"4. AI服务 (ChatGPT / Claude / Gemini / Antigravity / Grok / Cursor)"| AI["🤖 AI服务 (🤖 AI-自动)"]
     Rules -->|"5. 加密资产 (Binance / OKX / Bybit / Polymarket)"| Crypto["🪙 Crypto (⚡ 港日新-自动)"]
     Rules -->|"6. 国际大厂 (Google/YT/X/MS -> 美国 | GitHub/TG -> 港日新)"| Intl["🌍 专项服务独立策略组"]
     Rules -->|"7. 游戏与 PT (Steam商店香港 / 下载直连 / CS2 修复 /23)"| Game["🎮 游戏与 PT (按需直连/低延迟)"]
@@ -54,7 +54,7 @@ flowchart TD
 | **🇨🇳 APLIST国内** | `DIRECT` | ⚡ 港日新-自动、所有-自动、手动、REJECT | 私有/集群域名 (`aplong.space`, `ccwu.cc`, `090227.xyz` 防回环)、国内 PT、**Steam 游戏下载国内 CDN** |
 | **✈️ APLIST国外** | `🇺🇸 美国-自动` | ⚡ 港日新-自动、所有-自动、香港、日本、新加坡、英国、手动、DIRECT | 开发者镜像 (`docker.io`, `armbian`)、海外社区 (`nodeseek`)、公共 DoH 与下游 Cloudflare 兜底 |
 | **💳 PayPal&Giffgaff** | `DIRECT` | 🇬🇧 英国-自动、🇺🇸 美国-自动、🇸🇬 新加坡-自动、手动、REJECT | PayPal、Giffgaff 及 Stripe (`stripe.com` / `stripe.network` / `stripecdn.com`) 防跨区风控 |
-| **🤖 AI服务** | `🇺🇸 美国-自动` | 🇬🇧 英国、🇸🇬 新加坡、🇯🇵 日本、所有-自动、手动、DIRECT | ChatGPT、Sora、Claude、Gemini、NotebookLM、Grok (`x.ai`)、Cursor、Windsurf、OpenRouter（已剥离 `x.com`、`cn.bing.com` 与 `stripe.com` 误捕） |
+| **🤖 AI服务** | `🤖 AI-自动` | 🇺🇸 美国-自动、🇬🇧 英国、🇸🇬 新加坡、🇯🇵 日本、所有-自动、手动、DIRECT | ChatGPT、Sora、Claude、Gemini、Antigravity (`antigravity.google` / `*-cloudcode-pa`)、NotebookLM、Grok (`x.ai`)、Cursor、Windsurf、OpenRouter（已剥离 `x.com`、`cn.bing.com` 与 `stripe.com` 误捕） |
 | **🪙 Crypto** | `⚡ 港日新-自动` | 新加坡、日本、香港、所有-自动、手动、DIRECT | Binance、OKX、Bybit、Bitget、Coinbase、Polymarket、MetaMask、TradingView |
 | **🐙 GitHub** | `⚡ 港日新-自动` | 香港、日本、新加坡、美国、所有-自动、手动、DIRECT | Git 克隆、Releases 下载、Web 页面秒开 |
 | **🎵 TikTok** | `DIRECT` | 🇺🇸 美国-自动、🇬🇧 英国、🇯🇵 日本、🇸🇬 新加坡、🇭🇰 香港、手动 | 默认直连保护防锁区，按需手动切换海外代理 |
@@ -80,6 +80,7 @@ flowchart TD
 所有自动测速组基于 `https://www.gstatic.com/generate_204` 进行定期探测（周期 **`300s`**，容差 **`50ms`**，超时 `100ms`），并启用 **英文词边界防护**（防止 `AUSTRALIA`/`RUSSIA` 误匹配 `US`、`FUKUOKA` 误匹配 `UK`、`NODE` 误匹配 `DE`）与 **机场信息伪节点剔除**：
 
 - **`🖐️ 所有-手动` & `⚡ 所有-自动`**：自动排除 `剩余|流量|到期|官网|套餐|重置|群组|频道|失联|备用网址` 等提示节点。
+- **`🤖 AI-自动` (`fallback` 180s AI 专检组)**：基于 `https://gemini.google.com/app` 进行专向可用性探测，按 `[AI]` / `us2` → `英国` → `dr-us` → 非 WARP 美国/新加坡节点优先级自动故障转移（自动跳过 `us1` 与香港节点，不随测速波动乱跳）。
 - **`⚡ 港日新-自动`**：优先汇聚亚洲低延迟节点（香港、日本、新加坡）。
 - **`🇭🇰 香港-自动`**：`香港|HK|HKG|Hong Kong|🇭🇰`（词边界匹配）
 - **`🇯🇵 日本-自动`**：`日本|大阪|东京|JP|JPN|TYO|NRT|KIX|Japan|Tokyo|Osaka|🇯🇵`（词边界匹配）
@@ -97,7 +98,7 @@ flowchart TD
 ### 1. ImmortalWrt 25.12 (`Nikki / Mihomo` + `MosDNS`) 与 ApWall 接入
 
 针对运行 **ImmortalWrt 25.12 + Nikki (Mihomo) + MosDNS** 的主路由架构：
-- **ApWall 边缘双活订阅中枢** 每 3 天定时拉取本仓库 `apclash.ini` 并渲染全量 32 组配置（无物理节点的地区自动降级为 `select -> DIRECT` 防止空组报错）。
+- **ApWall 边缘双活订阅中枢** 每 3 天定时拉取本仓库 `apclash.ini` 并渲染全量 33 组配置（无物理节点的地区自动降级为 `select -> DIRECT` 防止空组报错）。
 - 如需直接在 Nikki 或通用订阅转换中使用本仓库规则模板，填入下方 CDN 链接即可；同时 `rules/custom-direct.list` 已包含 `ccwu.cc`、`090227.xyz` 与 `aplong.space`，与路由器本地 MosDNS 直连表保持零冲突。
 
 ### 2. OpenClash 订阅配置

@@ -126,7 +126,7 @@ jobs:
 
               rulesets = []
               groups = {}
-              regexes = {}
+              regex_lists = {}
 
               for idx, line in enumerate(lines, start=1):
                   if not line or line.startswith(';') or line.startswith('#') or line == '[custom]':
@@ -145,9 +145,16 @@ jobs:
                           # Check if regex filter exists instead of [] references
                           non_refs = [p for p in parts[2:] if not p.startswith('[]')]
                           if non_refs:
-                              regexes[gname] = non_refs[0]
-                      elif gtype == 'url-test' and len(parts) >= 3:
-                          regexes[gname] = parts[2]
+                              regex_lists[gname] = non_refs
+                      elif gtype in ('url-test', 'fallback') and len(parts) >= 3:
+                          url_idx = next(
+                              (i for i in range(2, len(parts)) if parts[i].strip().startswith(('http://', 'https://'))),
+                              None
+                          )
+                          pats = parts[2:url_idx] if url_idx is not None else [parts[2]]
+                          pats = [p.strip() for p in pats if p.strip() and not p.strip().startswith('[]')]
+                          if pats:
+                              regex_lists[gname] = pats
 
               for idx, grp, _ in rulesets:
                   if grp not in groups:
@@ -161,13 +168,26 @@ jobs:
                               errors.append(f"{ini_path}:{idx} group '{gname}' references undefined group: {ref}")
 
               compiled = {}
-              for gname, pattern in regexes.items():
-                  try:
-                      # Test wrapped form as well to ensure Python 3.11+ safety (no misplaced global flags)
-                      re.compile(f"({pattern})")
-                      compiled[gname] = re.compile(pattern)
-                  except re.error as exc:
-                      errors.append(f"{ini_path} group '{gname}' invalid regex ({exc}): {pattern}")
+              for gname, patterns in regex_lists.items():
+                  compiled_pats = []
+                  for pattern in patterns:
+                      try:
+                          # Test wrapped form as well to ensure Python 3.11+ safety (no misplaced global flags)
+                          re.compile(f"({pattern})")
+                          compiled_pats.append(re.compile(pattern))
+                      except re.error as exc:
+                          errors.append(f"{ini_path} group '{gname}' invalid regex ({exc}): {pattern}")
+                  compiled[gname] = compiled_pats
+
+              def eval_group_matches(pats, nodes):
+                  matched = []
+                  seen = set()
+                  for pat in pats:
+                      for node in nodes:
+                          if node not in seen and pat.search(node):
+                              seen.add(node)
+                              matched.append(node)
+                  return matched
 
               # Unit assertions against ApWall node names and false-positive edge cases
               expected_matches = {
@@ -177,26 +197,45 @@ jobs:
                   '🇬🇧 英国-自动': ['🇬🇧 uk1 VLESS-Reality-tls'],
               }
               for gname, expected in expected_matches.items():
-                  pat = compiled.get(gname)
-                  if not pat:
+                  pats = compiled.get(gname)
+                  if not pats:
                       errors.append(f"{ini_path} missing expected group regex: {gname}")
                       continue
                   for node in apwall_nodes:
-                      matched = bool(pat.search(node))
+                      matched = any(p.search(node) for p in pats)
                       should_match = node in expected
                       if matched != should_match:
                           errors.append(f"{ini_path} '{gname}' match={matched} (expected {should_match}) for node '{node}'")
                   for sample in false_positive_samples:
-                      matched = bool(pat.search(sample))
+                      matched = any(p.search(sample) for p in pats)
                       should_match = sample in expected
                       if matched != should_match:
                           errors.append(f"{ini_path} '{gname}' false match={matched} (expected {should_match}) for sample '{sample}'")
 
-              all_auto = compiled.get('⚡ 所有-自动')
-              if all_auto and all_auto.search('剩余流量：100GB'):
+              ai_pats = compiled.get('🤖 AI-自动')
+              if not ai_pats:
+                  errors.append(f"{ini_path} missing expected group regex: 🤖 AI-自动")
+              else:
+                  ai_order = eval_group_matches(ai_pats, apwall_nodes)
+                  expected_ai_order = [
+                      '🇺🇸 us2 VLESS-Reality-tls',
+                      '🇬🇧 uk1 VLESS-Reality-tls',
+                      '🇺🇸 dr-us VLESS-Reality-tls',
+                  ]
+                  if ai_order != expected_ai_order:
+                      errors.append(f"{ini_path} '🤖 AI-自动' matched={ai_order} (expected {expected_ai_order})")
+                  for bad in false_positive_samples + ['🇺🇸 US-WARP-01']:
+                      if any(p.search(bad) for p in ai_pats):
+                          errors.append(f"{ini_path} '🤖 AI-自动' false matched '{bad}'")
+                  for good in ('🇯🇵 jp2 [AI] 专线', '🇸🇬 sg1 VLESS'):
+                      if not any(p.search(good) for p in ai_pats):
+                          errors.append(f"{ini_path} '🤖 AI-自动' missed expected sample '{good}'")
+
+              all_auto = compiled.get('⚡ 所有-自动', [])
+              if any(p.search('剩余流量：100GB') for p in all_auto):
                   errors.append(f"{ini_path} '⚡ 所有-自动' matched pseudo-node '剩余流量：100GB'")
-              all_manual = compiled.get('🖐️ 所有-手动')
-              if all_manual and all_manual.search('剩余流量：100GB'):
+              all_manual = compiled.get('🖐️ 所有-手动', [])
+              if any(p.search('剩余流量：100GB') for p in all_manual):
                   errors.append(f"{ini_path} '🖐️ 所有-手动' matched pseudo-node '剩余流量：100GB'")
 
           if errors:
