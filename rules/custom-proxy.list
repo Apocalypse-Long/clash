@@ -3,6 +3,7 @@
 # ==============================================================================
 
 # 1. 开源镜像、Linux 发行版与开发运维工具
+DOMAIN,sub.apwall.ccwu.cc
 DOMAIN-SUFFIX,docker.io
 DOMAIN-SUFFIX,docker.com
 DOMAIN-SUFFIX,ubuntu.com
