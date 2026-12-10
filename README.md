@@ -165,7 +165,8 @@ rules/
 ## 🎨 Zashboard 控制面板定制
 
 仓库内置了个性化 WebUI 配置 [`zashboard/zashboard.json`](file:///C:/Users/13708/.gemini/antigravity/scratch/clash/zashboard/zashboard.json) 与三张高清背景壁纸 (`bg1.jpeg` ~ `bg3.jpeg`)：
-- 预设翡翠绿 / 极光暗色主题，优化节点卡片宽度（155px）与拓扑图展示。
+- 内置自定义双配色主题 **`ap-aurora-dark`**（默认，深石板青底色 + 翡翠绿主色 + 极光蓝/琥珀点缀，搭配 `bg1.jpeg` 82% 透明毛玻璃）与 **`ap-emerald-light`**（浅色模式），并优化节点卡片宽度（155px）与连接拓扑图展示。
+- 可在 Zashboard **设置 -> 导入设置** 中直接导入 CDN 链接：`https://fastly.jsdelivr.net/gh/Apocalypse-Long/clash@main/zashboard/zashboard.json`。
 
 ---
 
